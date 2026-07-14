@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>圖書館館藏資訊儀表板</title>
+<style>
+:root{
+  --bg:#eef5ff;--surface:#ffffff;--surface2:#f7f9ff;--text:#17233d;--muted:#66738f;
+  --line:#d9e3f4;--primary:#4169e1;--purple:#7c3aed;--pink:#db4cb2;--green:#18a76b;
+  --orange:#ff8a1f;--red:#ee4057;--cyan:#13b6c8;--shadow:0 10px 30px rgba(37,67,130,.11);
+  --radius:22px;--chart-grid:#e8eef8;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,-apple-system,sans-serif;background:linear-gradient(135deg,#f3f8ff 0%,#eef4ff 45%,#f8f3ff 100%);color:var(--text);font-size:16px;line-height:1.55;min-height:100vh}
+button,input,select{font:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid rgba(65,105,225,.28);outline-offset:2px}
+.topbar{position:relative;overflow:hidden;background:linear-gradient(110deg,#2d6fe8 0%,#6638ea 48%,#d249ac 100%);color:#fff;padding:24px clamp(18px,4vw,58px);display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:150px}
+.topbar:before,.topbar:after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.12)}
+.topbar:before{width:230px;height:230px;right:-60px;top:-105px}.topbar:after{width:150px;height:150px;right:27%;bottom:-95px}
+.brand{position:relative;z-index:1}.brand h1{margin:0;font-size:clamp(28px,4vw,48px);line-height:1.15;letter-spacing:.02em}.brand p{margin:12px 0 0;font-size:clamp(15px,2vw,19px);opacity:.93}
+.top-actions{position:relative;z-index:1;display:flex;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+.btn{border:0;border-radius:14px;padding:11px 16px;font-weight:800;display:inline-flex;align-items:center;gap:8px;transition:.2s transform,.2s box-shadow,.2s background}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(22,36,84,.18)}
+.btn-light{background:#fff;color:#3152b9}.btn-glass{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.32)}
+.btn-primary{background:linear-gradient(120deg,var(--primary),var(--purple));color:#fff}.btn-soft{background:#edf3ff;color:#3557ad}.btn-danger{background:#fff0f2;color:#b93145}.btn-success{background:#e9fbf3;color:#087b4b}
+.app{display:grid;grid-template-columns:320px minmax(0,1fr);gap:22px;max-width:1680px;margin:0 auto;padding:22px clamp(14px,3vw,34px) 50px}
+.sidebar{display:flex;flex-direction:column;gap:18px;min-width:0}
+.panel,.card{background:rgba(255,255,255,.94);border:1px solid rgba(207,220,242,.95);box-shadow:var(--shadow);border-radius:var(--radius)}
+.panel{padding:18px}.panel h2{font-size:21px;margin:0 0 14px}.panel h3{font-size:17px;margin:16px 0 8px}
+.dropzone{border:2px dashed #8bb0ff;border-radius:18px;background:linear-gradient(145deg,#f0f7ff,#faf4ff);text-align:center;padding:22px 12px;transition:.2s}
+.dropzone.drag{border-color:var(--purple);background:#f4ebff;transform:scale(1.01)}
+.dropzone strong{display:block;font-size:18px;margin-bottom:4px}.dropzone small{display:block;color:var(--muted);margin-bottom:15px}
+.file-input{position:absolute;opacity:0;pointer-events:none}
+.status{margin-top:12px;border-radius:12px;padding:9px 11px;font-size:14px;font-weight:700;background:#e9fbf3;color:#087b4b;word-break:break-word}
+.status.warn{background:#fff7e6;color:#925700}.status.error{background:#fff0f2;color:#a61e36}
+.mini-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.mini-actions .btn{justify-content:center;padding:9px 10px;font-size:14px}
+.field{margin-bottom:11px}.field label{display:block;font-size:14px;font-weight:800;color:#495976;margin-bottom:5px}.field input,.field select{width:100%;border:1px solid #cbd8ee;border-radius:12px;background:#fff;padding:10px 11px;color:var(--text)}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.filter-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.filter-actions .btn{justify-content:center}
+.mapping-list{max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:13px;padding:8px;background:#f9fbff}.map-row{display:grid;grid-template-columns:86px 1fr;gap:8px;align-items:center;margin:5px 0}.map-row label{font-size:13px;font-weight:800}.map-row select{min-width:0;border:1px solid #d1dced;border-radius:9px;padding:6px;font-size:13px;background:#fff}
+.quality-list{display:grid;gap:7px}.quality-item{display:flex;justify-content:space-between;align-items:center;padding:8px 9px;background:#f6f8fd;border-radius:11px;font-size:14px}.quality-item b.good{color:var(--green)}.quality-item b.warn{color:var(--orange)}.quality-item b.bad{color:var(--red)}
+.content{min-width:0}.section-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:4px 2px 14px}.section-heading h2{font-size:28px;margin:0}.section-heading p{margin:3px 0 0;color:var(--muted)}.result-count{font-size:17px;font-weight:900;color:var(--purple);white-space:nowrap}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(180px,1fr));gap:14px;margin-bottom:16px}.kpi{position:relative;overflow:hidden;padding:17px 18px;min-height:142px}.kpi .card-tools{position:absolute;right:12px;top:12px;z-index:2}.kpi:after{content:"";position:absolute;width:80px;height:80px;border-radius:50%;right:-18px;bottom:-28px;background:var(--bubble,rgba(65,105,225,.12))}.kpi-icon{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:var(--iconbg,#edf3ff);font-size:21px}.kpi-label{font-size:14px;font-weight:900;color:#5b6781;margin-top:10px}.kpi-value{font-size:34px;line-height:1.05;font-weight:950;letter-spacing:-.02em;margin-top:2px}.kpi-note{font-size:13px;color:#7d899f;margin-top:5px}
+.insight{display:grid;grid-template-columns:auto 1fr auto;gap:13px;align-items:center;padding:15px 17px;margin-bottom:16px;background:linear-gradient(110deg,#eef5ff,#f5ecff,#fff4fb);border:1px solid #d9d9fa;border-radius:18px}.insight-icon{font-size:29px}.insight strong{display:block}.insight p{margin:2px 0;color:#4f5b73}.insight .btn{padding:8px 11px;font-size:14px}
+.dashboard-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}.card{position:relative;padding:17px;min-height:250px;overflow:hidden}.card.span-4{grid-column:span 4}.card.span-5{grid-column:span 5}.card.span-6{grid-column:span 6}.card.span-7{grid-column:span 7}.card.span-8{grid-column:span 8}.card.span-12{grid-column:span 12}.card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}.card-title h3{font-size:19px;margin:0}.card-title p{font-size:13px;color:var(--muted);margin:2px 0 0}.card-tools{display:flex;gap:6px}.icon-btn{border:0;border-radius:10px;background:#edf2fb;color:#4b5d7a;font-size:12px;font-weight:900;padding:7px 8px}.icon-btn:hover{background:#dfe8f8}.chart{width:100%;min-height:190px;display:grid;place-items:center}.chart svg{width:100%;height:auto;overflow:visible}.empty{color:#8b96aa;text-align:center;padding:45px 10px}.legend{display:flex;flex-wrap:wrap;gap:7px 12px;font-size:12px;color:#5e6b82;margin-top:6px}.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.rank-list{display:grid;gap:8px}.rank-row{display:grid;grid-template-columns:29px minmax(0,1fr) auto;gap:9px;align-items:center}.rank-num{width:27px;height:27px;display:grid;place-items:center;border-radius:9px;background:#eef3ff;color:#4563b5;font-weight:900;font-size:12px}.rank-main{min-width:0}.rank-name{font-size:14px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rank-bar{height:7px;background:#edf1f8;border-radius:999px;margin-top:5px;overflow:hidden}.rank-bar span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--primary),var(--purple))}.rank-value{font-weight:900;color:#43506a;font-size:13px}
+.data-quality-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.quality-tile{padding:12px;border-radius:14px;background:#f7f9fd;border:1px solid #e1e8f5}.quality-tile b{display:block;font-size:22px}.quality-tile span{font-size:13px;color:var(--muted)}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px;max-height:560px}table{border-collapse:collapse;width:100%;min-width:1040px;background:#fff}th,td{padding:10px 11px;border-bottom:1px solid #e7edf7;text-align:left;font-size:13px;vertical-align:top}th{position:sticky;top:0;background:#eef3ff;color:#43516d;z-index:1;white-space:nowrap;cursor:pointer}tbody tr:hover{background:#f7f9ff}.badge{display:inline-block;padding:3px 8px;border-radius:999px;font-size:12px;font-weight:800;background:#edf3ff;color:#4361b4}.badge.out{background:#f3eaff;color:#7b3fc2}.badge.available{background:#e9fbf3;color:#087b4b}
+.table-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:11px;color:var(--muted);font-size:13px}.pager{display:flex;gap:6px}.pager button{border:0;border-radius:9px;padding:7px 10px;background:#edf2fb;color:#3d4e6f;font-weight:800}.pager button:disabled{opacity:.4;cursor:not-allowed}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:#18233c;color:#fff;padding:11px 17px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:.25s;z-index:99;font-weight:750}.toast.show{opacity:1;transform:translate(-50%,0)}
+.modal{position:fixed;inset:0;background:rgba(18,29,55,.5);display:none;place-items:center;padding:20px;z-index:100}.modal.open{display:grid}.modal-box{width:min(720px,100%);max-height:88vh;overflow:auto;background:#fff;border-radius:22px;padding:22px;box-shadow:0 25px 80px rgba(15,26,55,.28)}.modal-head{display:flex;justify-content:space-between;align-items:center}.modal h2{margin:0}.close{border:0;background:#edf2fb;border-radius:10px;padding:7px 11px;font-weight:900}.help-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px}.help-step{padding:13px;border-radius:14px;background:#f5f8ff}.help-step b{color:var(--purple)}
+.footer-note{text-align:center;color:#7c879c;padding:24px 10px 5px;font-size:13px}
+@media (max-width:1250px){.kpis{grid-template-columns:repeat(2,1fr)}.card.span-4,.card.span-5,.card.span-6,.card.span-7,.card.span-8{grid-column:span 6}}
+@media (max-width:900px){.topbar{align-items:flex-start;flex-direction:column}.top-actions{justify-content:flex-start}.app{grid-template-columns:1fr}.sidebar{display:grid;grid-template-columns:1fr 1fr}.sidebar .panel:last-child{grid-column:1/-1}.kpis{grid-template-columns:repeat(2,1fr)}.card.span-4,.card.span-5,.card.span-6,.card.span-7,.card.span-8{grid-column:span 12}.insight{grid-template-columns:auto 1fr}.insight .btn{grid-column:1/-1;justify-self:start}}
+@media (max-width:620px){body{font-size:15px}.topbar{padding:21px 16px}.brand h1{font-size:30px}.top-actions{width:100%}.top-actions .btn{flex:1;justify-content:center}.app{padding:14px 10px 34px}.sidebar{grid-template-columns:1fr}.sidebar .panel:last-child{grid-column:auto}.kpis{grid-template-columns:1fr 1fr;gap:9px}.kpi{min-height:130px;padding:14px}.kpi-value{font-size:29px}.section-heading{align-items:flex-start;flex-direction:column}.dashboard-grid{gap:11px}.card{padding:14px;border-radius:17px}.data-quality-grid{grid-template-columns:1fr 1fr}.help-grid{grid-template-columns:1fr}}
+@media print{
+ @page{size:A4 landscape;margin:8mm}
+ body{background:#fff;font-size:10pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .topbar{min-height:auto;padding:12mm 10mm}.brand h1{font-size:28pt}.brand p{font-size:11pt}.top-actions,.sidebar,.card-tools,.table-footer,.footer-note,.toast,.modal{display:none!important}
+ .app{display:block;max-width:none;padding:7mm 0}.content{width:100%}.section-heading{margin-bottom:5mm}.kpis{grid-template-columns:repeat(4,1fr);gap:4mm}.kpi{min-height:31mm;box-shadow:none}.insight{box-shadow:none}
+ .dashboard-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:4mm}.card{box-shadow:none;break-inside:avoid;page-break-inside:avoid;min-height:0}.chart{min-height:42mm}.card.span-4{grid-column:span 4}.card.span-5{grid-column:span 5}.card.span-6{grid-column:span 6}.card.span-7{grid-column:span 7}.card.span-8{grid-column:span 8}.card.span-12{grid-column:span 12}
+ .table-wrap{max-height:none;overflow:visible}table{min-width:0}th{position:static}tr{break-inside:avoid}.print-hide{display:none!important}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <h1>📚 圖書館館藏資訊儀表板</h1>
+    <p>上傳 Excel 或 CSV，即時掌握館藏結構、借閱熱度、出版年代與資料品質</p>
+  </div>
+  <div class="top-actions">
+    <button class="btn btn-glass" id="soundBtn" type="button">🔊 音效：開</button>
+    <button class="btn btn-glass" id="helpBtn" type="button">❔ 使用說明</button>
+    <button class="btn btn-light" id="printBtn" type="button">🖨️ 輸出完整 PDF</button>
+  </div>
+</header>
+<div class="app">
+  <aside class="sidebar">
+    <section class="panel">
+      <h2>① 匯入館藏資料</h2>
+      <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="選擇或拖曳 Excel、CSV 檔案">
+        <strong>拖曳檔案到這裡</strong>
+        <small>支援 .xlsx、.csv，資料只在瀏覽器本機處理</small>
+        <label class="btn btn-primary" for="fileInput">選擇檔案</label>
+        <input class="file-input" id="fileInput" type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+      </div>
+      <div class="status" id="loadStatus">已載入內建範例資料</div>
+      <div class="field" id="sheetField" style="display:none;margin-top:10px">
+        <label for="sheetSelect">Excel 工作表</label><select id="sheetSelect"></select>
+      </div>
+      <div class="mini-actions">
+        <button class="btn btn-soft" id="sampleBtn" type="button">載入範例</button>
+        <button class="btn btn-soft" id="templateBtn" type="button">下載範本 CSV</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>② 篩選與查詢</h2>
+      <div class="field"><label for="keyword">關鍵字</label><input id="keyword" placeholder="題名、作者、出版者、登錄號…"></div>
+      <div class="field"><label for="statusFilter">館藏現況</label><select id="statusFilter"><option value="">全部</option></select></div>
+      <div class="field"><label for="classFilter">十大分類</label><select id="classFilter"><option value="">全部</option></select></div>
+      <div class="field"><label for="sourceFilter">資料來源</label><select id="sourceFilter"><option value="">全部</option></select></div>
+      <div class="field"><label for="langFilter">語文別</label><select id="langFilter"><option value="">全部</option></select></div>
+      <div class="field"><label for="locationFilter">館藏地</label><select id="locationFilter"><option value="">全部</option></select></div>
+      <div class="field-row">
+        <div class="field"><label for="yearFrom">出版年（起）</label><input id="yearFrom" type="number" inputmode="numeric" placeholder="例如 2015"></div>
+        <div class="field"><label for="yearTo">出版年（迄）</label><input id="yearTo" type="number" inputmode="numeric" placeholder="例如 2026"></div>
+      </div>
+      <div class="field"><label for="minLoans">最低借閱次數</label><select id="minLoans"><option value="0">不限</option><option value="1">至少 1 次</option><option value="3">至少 3 次</option><option value="5">至少 5 次</option><option value="10">至少 10 次</option></select></div>
+      <div class="filter-actions">
+        <button class="btn btn-primary" id="applyBtn" type="button">套用篩選</button>
+        <button class="btn btn-soft" id="resetBtn" type="button">重設</button>
+      </div>
+      <button class="btn btn-success" id="downloadCsvBtn" type="button" style="width:100%;justify-content:center;margin-top:8px">⬇️ 下載篩選 CSV</button>
+    </section>
+
+    <section class="panel">
+      <h2>③ 欄位配對與品質</h2>
+      <p style="color:var(--muted);font-size:13px;margin-top:-7px">系統會自動辨識欄位；如有誤，可手動調整。</p>
+      <div class="mapping-list" id="mappingList"></div>
+      <button class="btn btn-soft" id="remapBtn" type="button" style="width:100%;justify-content:center;margin-top:9px">重新套用欄位</button>
+      <h3>資料品質快檢</h3>
+      <div class="quality-list" id="sideQuality"></div>
+    </section>
+  </aside>
+
+  <main class="content">
+    <div class="section-heading">
+      <div><h2>館藏總覽</h2><p id="dataMeta">資料檔：內建範例｜工作表：範例資料｜原始 499 筆</p></div>
+      <div class="result-count" id="resultCount">顯示全部 499 筆</div>
+    </div>
+
+    <section class="kpis" id="kpiGrid"></section>
+
+    <section class="insight">
+      <div class="insight-icon">💡</div>
+      <div><strong>自動洞察</strong><p id="insightText">正在分析館藏結構…</p></div>
+      <button class="btn btn-soft" id="copyInsightBtn" type="button">複製摘要</button>
+    </section>
+
+    <section class="dashboard-grid">
+      <article class="card span-4 exportable" data-export-name="館藏現況">
+        <div class="card-head"><div class="card-title"><h3>館藏現況</h3><p>在架、借出與其他狀態占比</p></div><div class="card-tools"><button class="icon-btn png-btn">PNG</button></div></div>
+        <div class="chart" id="statusChart"></div>
+      </article>
+      <article class="card span-8 exportable" data-export-name="十大分類館藏量">
+        <div class="card-head"><div class="card-title"><h3>十大分類館藏量</h3><p>依分類號首位數統計主題結構，點擊長條可篩選</p></div><div class="card-tools"><button class="icon-btn png-btn">PNG</button></div></div>
+        <div class="chart" id="classChart"></div>
+      </article>
+
+      <article class="card span-6 exportable" data-export-name="出版年代趨勢">
+        <div class="card-head"><div class="card-title"><h3>出版年代趨勢</h3><p>觀察館藏新舊與出版年度分布</p></div><div class="card-tools"><button class="icon-btn png-btn">PNG</button></div></div>
+        <div class="chart" id="pubYearChart"></div>
+      </article>
+      <article class="card span-6 exportable" data-export-name="購置年代趨勢">
+        <div class="card-head"><div class="card-title"><h3>購置年代趨勢</h3><p>各年度新增或建檔館藏量</p></div><div class="card-tools"><button class="icon-btn png-btn">PNG</button></div></div>
+        <div class="chart" id="acqYearChart"></div>
+      </article>
+
+      <article class="card span-4 exportable" data-export-name="館藏來源">
+        <div class="card-head"><div class="card-title"><h3>館藏來源</h3><p>採購、贈書與其他來源占比</p></div><div class="card-tools"><button class="icon-btn png-btn">PNG</button></div></div>
+        <div class="chart" id="sourceChart"></div>
+      </article>
+      <article class="card span-4 exportable" data-export-name="語文別分布">
+        <div class="card-head"><div class="card-title"><h3>語文別分布</h3><p>館藏語言組成</p></div><div class="card-tools"><button class="icon-btn png-btn">PNG</button></div></div>
+        <div class="chart" id="languageChart"></div>
+      </article>
+      <article class="card span-4 exportable" data-export-name="館藏地分布">
+        <div class="card-head"><div class="card-title"><h3>館藏地分布</h3><p>各館藏區域的冊數</p></div><div class="card-tools"><button class="icon-btn png-btn">PNG</button></div></div>
+        <div class="chart" id="locationChart"></div>
+      </article>
+
+      <article class="card span-6 exportable" data-export-name="借閱熱度分布">
+        <div class="card-head"><div class="card-title"><h3>借閱熱度分布</h3><p>零借閱、低度與熱門館藏的比例</p></div><div class="card-tools"><button class="icon-btn png-btn">PNG</button></div></div>
+        <div class="chart" id="loanChart"></div>
+      </article>
+      <article class="card span-6 exportable" data-export-name="館齡分布">
+        <div class="card-head"><div class="card-title"><h3>館齡分布</h3><p>依出版年估算館藏年齡</p></div><div class="card-tools"><button class="icon-btn png-btn">PNG</button></div></div>
+        <div class="chart" id="ageChart"></div>
+      </article>
+
+      <article class="card span-7 exportable" data-export-name="分類與現況交叉分析">
+        <div class="card-head"><div class="card-title"><h3>分類 × 現況</h3><p>各分類在架、借出與其他狀態結構</p></div><div class="card-tools"><button class="icon-btn png-btn">PNG</button></div></div>
+        <div class="chart" id="classStatusChart"></div>
+      </article>
+      <article class="card span-5 exportable" data-export-name="資料品質檢查">
+        <div class="card-head"><div class="card-title"><h3>資料品質檢查</h3><p>缺漏、重複與可疑值的快速檢核</p></div><div class="card-tools"><button class="icon-btn png-btn">PNG</button></div></div>
+        <div class="data-quality-grid" id="qualityGrid"></div>
+      </article>
+
+      <article class="card span-4 exportable" data-export-name="熱門作者">
+        <div class="card-head"><div class="card-title"><h3>熱門作者</h3><p>依館藏借閱次數加總排序</p></div><div class="card-tools"><button class="icon-btn png-btn">PNG</button></div></div>
+        <div class="rank-list" id="authorRank"></div>
+      </article>
+      <article class="card span-4 exportable" data-export-name="熱門出版者">
+        <div class="card-head"><div class="card-title"><h3>熱門出版者</h3><p>依館藏借閱次數加總排序</p></div><div class="card-tools"><button class="icon-btn png-btn">PNG</button></div></div>
+        <div class="rank-list" id="publisherRank"></div>
+      </article>
+      <article class="card span-4 exportable" data-export-name="熱門借閱排行">
+        <div class="card-head"><div class="card-title"><h3>熱門借閱排行</h3><p>借閱次數最高的館藏</p></div><div class="card-tools"><button class="icon-btn png-btn">PNG</button></div></div>
+        <div class="rank-list" id="titleRank"></div>
+      </article>
+
+      <article class="card span-12 exportable" data-export-name="館藏明細">
+        <div class="card-head"><div class="card-title"><h3>館藏明細</h3><p>點擊欄位名稱可排序，目前頁面可另存 PNG；完整資料請下載 CSV</p></div><div class="card-tools"><button class="icon-btn png-btn">PNG</button></div></div>
+        <div class="table-wrap"><table><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table></div>
+        <div class="table-footer"><span id="tableInfo"></span><div class="pager"><button id="prevPage">上一頁</button><button id="nextPage">下一頁</button></div></div>
+      </article>
+    </section>
+    <div class="footer-note">資料在本機瀏覽器中處理，不會由本網頁主動上傳至外部伺服器。</div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<div class="modal" id="helpModal" aria-hidden="true">
+  <div class="modal-box">
+    <div class="modal-head"><h2>快速使用說明</h2><button class="close" id="closeHelp">關閉</button></div>
+    <div class="help-grid">
+      <div class="help-step"><b>1. 匯入資料</b><br>拖曳或選擇 .xlsx／.csv。Excel 會自動選取資料列最多的工作表。</div>
+      <div class="help-step"><b>2. 確認欄位</b><br>檢查左側欄位配對；若辨識不正確，改選欄位後按「重新套用欄位」。</div>
+      <div class="help-step"><b>3. 交叉篩選</b><br>設定關鍵字、現況、分類、來源、語文、館藏地、年份與借閱門檻。</div>
+      <div class="help-step"><b>4. 匯出成果</b><br>圖表卡片可下載 PNG；「輸出完整 PDF」會開啟瀏覽器列印視窗。</div>
+    </div>
+    <h3>建議欄位</h3>
+    <p>登錄號、題名、作者、出版者、分類號、出版年、館藏地、現況、來源、借閱次數、語文別、購置日期、UID。</p>
+    <p style="color:var(--muted)">提示：列印 PDF 時建議選擇 A4 橫向、縮放 80%～95%，並開啟「背景圖形」。</p>
+  </div>
+</div>
+<script>
+'use strict';
+const CLASS_NAMES=['0 總類','1 哲學類','2 宗教類','3 自然科學類','4 應用科學類','5 社會科學類','6 中國史地類','7 世界史地類','8 語言文學類','9 藝術類'];
+const COLORS=['#3b82f6','#7c3aed','#ec4899','#f97316','#f59e0b','#22c55e','#14b8a6','#06b6d4','#64748b','#ef4444','#a855f7','#0ea5e9'];
+const FIELDS=[
+ ['id','登錄號'],['title','題名'],['author','作者'],['publisher','出版者'],['classNo','分類號'],['pubYear','出版年'],['location','館藏地'],['status','現況'],['source','來源'],['loans','借閱次數'],['language','語文別'],['acqDate','購置日期'],['uid','UID']
+];
+const SYNONYMS={
+ id:['登錄號','館藏登錄號','barcode','accession','accessionno','條碼號','圖書條碼'],
+ title:['題名','書名','title','正題名','作品名稱'],
+ author:['作者','著者','author','creator','責任者','編著者'],
+ publisher:['出版者','出版社','publisher','出版單位'],
+ classNo:['分類號','索書號','callnumber','classification','分類','中國圖書分類法'],
+ pubYear:['出版年','出版日期','publicationyear','pubyear','year','出版年月'],
+ location:['館藏地','館藏位置','典藏地','location','館別','所在位置','書庫'],
+ status:['現況','館藏狀態','狀態','status','流通狀態'],
+ source:['來源','館藏來源','source','取得方式','購置來源'],
+ loans:['借次','借閱次數','借閱量','circulation','loans','借閱統計','總借閱次數'],
+ language:['語文別','語言','language','文別'],
+ acqDate:['購置日期','採購日期','acquisitiondate','登錄日期','入館日期','建檔日期'],
+ uid:['uid','唯一識別碼','系統號','書目號','bibliographicid','recordid']
+};
+let rawHeaders=[],rawRows=[],canonicalRows=[],filteredRows=[],workbooks=[],currentFileName='內建範例',currentSheetName='範例資料';
+let mapping={},soundEnabled=true,currentPage=1,pageSize=20,sortKey='title',sortDir=1;
+const $=id=>document.getElementById(id);
+function norm(s){return String(s??'').trim().toLowerCase().replace(/[\s_\-—–:：()（）\[\]【】／/\\.]/g,'')}
+function escapeHtml(s){return String(s??'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]))}
+function number(v){const n=Number(String(v??'').replace(/,/g,'').trim());return Number.isFinite(n)?n:0}
+function parseYear(v){
+ if(v instanceof Date&&!isNaN(v))return v.getFullYear();
+ const s=String(v??'').trim(); if(!s)return null;
+ let m=s.match(/(?:19|20)\d{2}/);if(m)return +m[0];
+ m=s.match(/(?:民國)?\s*(\d{2,3})\s*年?/);if(m){let n=+m[1];if(n>=1&&n<=200)return n+1911}
+ const n=Number(s);if(n>=1800&&n<=2100)return Math.trunc(n);return null;
+}
+function parseDateYear(v){return parseYear(v)}
+function classDigit(v){const m=String(v??'').match(/[0-9]/);return m?m[0]:''}
+function isOut(status){return /借出|外借|onloan|checkedout|流通中|借閱中/i.test(String(status??''))}
+function dateStamp(){const d=new Date();return `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`}
+function seeded(seed){let x=seed%2147483647;if(x<=0)x+=2147483646;return()=> (x=x*16807%2147483647)/2147483647}
+function makeSample(){
+ const rnd=seeded(20260714),authors=['林良','張曼娟','幾米','劉克襄','吳明益','宮部美幸','東野圭吾','J.K. Rowling','村上春樹','余光中','龍應台','李家同','洪蘭','蔡康永','金庸'],publishers=['天下文化','遠流','聯經','三民','時報文化','親子天下','皇冠','商周出版','小魯文化','晨星','麥田','國語日報'],locations=['一樓中文書庫','二樓中文書庫','新書展示區','參考書區','英文書區','漫畫區'],sources=['採購','贈書','教育部補助','校友捐贈'],langs=['中文','英文','日文','韓文'],rows=[];
+ const classWeights=[1,35,4,43,55,51,2,47,198,63],pool=[];classWeights.forEach((w,i)=>{for(let j=0;j<w;j++)pool.push(i)});
+ for(let i=1;i<=499;i++){
+  const c=pool[(i*73)%pool.length],year=1980+Math.floor(Math.pow(rnd(),.48)*46),loan=Math.max(0,Math.floor(Math.pow(rnd(),3.2)*28)),out=i%18===0;
+  const author=authors[Math.floor(rnd()*authors.length)],publisher=publishers[Math.floor(rnd()*publishers.length)],acqYear=Math.min(2026,Math.max(year,2014+Math.floor(rnd()*13)));
+  rows.push({'登錄號':`A${String(i).padStart(6,'0')}`,'題名':`${['閱讀的力量','世界文明探索','科學原來如此','青春散文選','生活中的數學','島嶼記憶','藝術與創意','學習的方法','自然觀察筆記','未來科技圖解'][i%10]} ${i}`,'作者':author,'出版者':publisher,'分類號':`${c}${String(Math.floor(rnd()*999)).padStart(3,'0')}.${Math.floor(rnd()*9)}`,'出版年':year,'館藏地':locations[Math.floor(rnd()*locations.length)],'現況':out?'借出中':'在架上','來源':sources[Math.floor(rnd()*sources.length)],'借閱次數':loan,'語文別':langs[Math.floor(rnd()*langs.length)],'購置日期':`${acqYear}-${String(1+Math.floor(rnd()*12)).padStart(2,'0')}-${String(1+Math.floor(rnd()*27)).padStart(2,'0')}`,'UID':`UID-${100000+i}`});
+ }
+ return rows;
+}
+function autoHeaderRow(rows){
+ let best=0,bestScore=-1;
+ for(let i=0;i<Math.min(20,rows.length);i++){
+  const row=rows[i]||[],vals=row.filter(v=>String(v??'').trim());let recognized=0;
+  vals.forEach(v=>{const n=norm(v);if(Object.values(SYNONYMS).some(a=>a.some(x=>norm(x)===n)))recognized++});
+  const score=recognized*20+vals.length-(i*.2);if(score>bestScore){bestScore=score;best=i}
+ }
+ return best;
+}
+function rowsToObjects(matrix){
+ if(!matrix.length)return {headers:[],rows:[]};const hi=autoHeaderRow(matrix),base=(matrix[hi]||[]).map((v,i)=>String(v??'').trim()||`未命名欄位${i+1}`),seen={};
+ const headers=base.map(h=>{seen[h]=(seen[h]||0)+1;return seen[h]>1?`${h}_${seen[h]}`:h});
+ const rows=[];for(let r=hi+1;r<matrix.length;r++){const arr=matrix[r]||[];if(!arr.some(v=>String(v??'').trim()))continue;const o={};headers.forEach((h,i)=>o[h]=arr[i]??'');rows.push(o)}return {headers,rows};
+}
+function guessMapping(headers){
+ const result={};FIELDS.forEach(([key])=>{let found='';for(const h of headers){const nh=norm(h);if(SYNONYMS[key].some(s=>norm(s)===nh)){found=h;break}}if(!found){for(const h of headers){const nh=norm(h);if(SYNONYMS[key].some(s=>nh.includes(norm(s))||norm(s).includes(nh))){found=h;break}}}result[key]=found});return result;
+}
+function canonicalize(){
+ canonicalRows=rawRows.map((r,i)=>({
+  _index:i+1,id:String(r[mapping.id]??'').trim(),title:String(r[mapping.title]??'').trim(),author:String(r[mapping.author]??'').trim(),publisher:String(r[mapping.publisher]??'').trim(),classNo:String(r[mapping.classNo]??'').trim(),pubYear:parseYear(r[mapping.pubYear]),location:String(r[mapping.location]??'').trim(),status:String(r[mapping.status]??'').trim(),source:String(r[mapping.source]??'').trim(),loans:number(r[mapping.loans]),language:String(r[mapping.language]??'').trim(),acqDate:String(r[mapping.acqDate]??'').trim(),acqYear:parseDateYear(r[mapping.acqDate]),uid:String(r[mapping.uid]??'').trim()
+ }));
+ refreshOptions();applyFilters(false);renderMapping();
+}
+function loadObjects(rows,headers,name='資料',sheet='工作表1'){
+ rawRows=rows;rawHeaders=headers||Object.keys(rows[0]||{});mapping=guessMapping(rawHeaders);currentFileName=name;currentSheetName=sheet;currentPage=1;canonicalize();
+ $('loadStatus').className='status';$('loadStatus').textContent=`已載入：${name}（${rows.length.toLocaleString()} 筆）`;$('dataMeta').textContent=`資料檔：${name}｜工作表：${sheet}｜原始 ${rows.length.toLocaleString()} 筆`;sound('success');
+}
+function loadSample(){const rows=makeSample();loadObjects(rows,Object.keys(rows[0]),'新館館藏（內建範例）','範例資料');$('sheetField').style.display='none';toast('已載入 499 筆範例館藏資料')}
+function renderMapping(){
+ const box=$('mappingList');box.innerHTML='';FIELDS.forEach(([key,label])=>{const row=document.createElement('div');row.className='map-row';const opts=['<option value="">未配對</option>',...rawHeaders.map(h=>`<option value="${escapeHtml(h)}" ${mapping[key]===h?'selected':''}>${escapeHtml(h)}</option>`)].join('');row.innerHTML=`<label>${label}</label><select data-map="${key}">${opts}</select>`;box.appendChild(row)});
+}
+function refreshOptions(){
+ const fill=(id,values,labelFn=v=>v)=>{const el=$(id),old=el.value;el.innerHTML='<option value="">全部</option>'+[...new Set(values.filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'zh-Hant')).map(v=>`<option value="${escapeHtml(v)}">${escapeHtml(labelFn(v))}</option>`).join('');if([...el.options].some(o=>o.value===old))el.value=old};
+ fill('statusFilter',canonicalRows.map(r=>r.status));fill('classFilter',canonicalRows.map(r=>classDigit(r.classNo)),v=>CLASS_NAMES[+v]||v);fill('sourceFilter',canonicalRows.map(r=>r.source));fill('langFilter',canonicalRows.map(r=>r.language));fill('locationFilter',canonicalRows.map(r=>r.location));
+}
+function applyFilters(feedback=true){
+ const kw=norm($('keyword').value),st=$('statusFilter').value,cl=$('classFilter').value,src=$('sourceFilter').value,lang=$('langFilter').value,loc=$('locationFilter').value,y1=+$('yearFrom').value||0,y2=+$('yearTo').value||9999,min=+$('minLoans').value||0;
+ filteredRows=canonicalRows.filter(r=>{
+  const hay=norm([r.title,r.author,r.publisher,r.id,r.uid,r.classNo,r.location].join(' '));
+  return (!kw||hay.includes(kw))&&(!st||r.status===st)&&(!cl||classDigit(r.classNo)===cl)&&(!src||r.source===src)&&(!lang||r.language===lang)&&(!loc||r.location===loc)&&(!r.pubYear||(r.pubYear>=y1&&r.pubYear<=y2))&&r.loans>=min;
+ });currentPage=1;renderAll();if(feedback){sound('tap');toast(`已套用篩選，共 ${filteredRows.length.toLocaleString()} 筆`)}
+}
+function resetFilters(){['keyword','yearFrom','yearTo'].forEach(id=>$(id).value='');['statusFilter','classFilter','sourceFilter','langFilter','locationFilter','minLoans'].forEach(id=>$(id).value=id==='minLoans'?'0':'');applyFilters();}
+function countBy(rows,getter){const m={};rows.forEach(r=>{const k=getter(r)||'未填寫';m[k]=(m[k]||0)+1});return m}
+function sumBy(rows,getter,value=r=>r.loans){const m={};rows.forEach(r=>{const k=getter(r)||'未填寫';m[k]=(m[k]||0)+value(r)});return m}
+function median(nums){const a=nums.filter(Number.isFinite).sort((a,b)=>a-b);if(!a.length)return null;const i=Math.floor(a.length/2);return a.length%2?a[i]:(a[i-1]+a[i])/2}
+function quality(rows=canonicalRows){
+ const ids=new Map();rows.forEach(r=>{const id=r.uid||r.id;if(id)ids.set(id,(ids.get(id)||0)+1)});
+ return {missingTitle:rows.filter(r=>!r.title).length,missingAuthor:rows.filter(r=>!r.author).length,missingYear:rows.filter(r=>!r.pubYear).length,missingClass:rows.filter(r=>!r.classNo).length,duplicateId:[...ids.values()].filter(v=>v>1).reduce((a,b)=>a+b,0),missingLocation:rows.filter(r=>!r.location).length};
+}
+function renderAll(){
+ $('resultCount').textContent=filteredRows.length===canonicalRows.length?`顯示全部 ${filteredRows.length.toLocaleString()} 筆`:`篩選後 ${filteredRows.length.toLocaleString()}／${canonicalRows.length.toLocaleString()} 筆`;
+ renderKPIs();renderInsight();renderCharts();renderRanks();renderQuality();renderSideQuality();renderTable();
+}
+function renderKPIs(){
+ const rows=filteredRows,total=rows.length,unique=new Set(rows.map(r=>r.title).filter(Boolean)).size,out=rows.filter(r=>isOut(r.status)).length,loans=rows.reduce((s,r)=>s+r.loans,0),med=median(rows.map(r=>r.pubYear)),zero=rows.filter(r=>r.loans===0).length;
+ const kpis=[
+  ['📚','館藏冊數',total.toLocaleString(),`共 ${unique.toLocaleString()} 種題名`,'#e7f0ff','rgba(59,130,246,.15)'],
+  ['🏷️','不同題名',unique.toLocaleString(),total?`複本比例 ${((total-unique)/total*100).toFixed(1)}%`:'無資料','#f3eaff','rgba(124,58,237,.14)'],
+  ['🚀','目前借出',out.toLocaleString(),`借出率 ${total?(out/total*100).toFixed(1):'0.0'}%`,'#fff0e8','rgba(249,115,22,.14)'],
+  ['🔁','累計借閱',loans.toLocaleString(),`平均每冊 ${total?(loans/total).toFixed(2):'0.00'} 次`,'#fff2df','rgba(245,158,11,.15)'],
+  ['📅','出版年中位數',med?Math.round(med):'—',`${rows.filter(r=>r.pubYear).length.toLocaleString()} 冊有年份`,'#e8faf5','rgba(20,184,166,.14)'],
+  ['🧊','零借閱館藏',zero.toLocaleString(),`占 ${total?(zero/total*100).toFixed(1):'0.0'}%`,'#eef1ff','rgba(99,102,241,.13)'],
+  ['🔥','熱門館藏',rows.filter(r=>r.loans>=10).length.toLocaleString(),'借閱至少 10 次','#fff0f2','rgba(239,68,68,.13)'],
+  ['✅','資料完整度',`${qualityScore()}%`,'依 6 項核心欄位計算','#e9fbf3','rgba(34,197,94,.14)']
+ ];
+ $('kpiGrid').innerHTML=kpis.map(k=>`<article class="card kpi exportable" data-export-name="${k[1]}" style="--iconbg:${k[4]};--bubble:${k[5]}"><div class="card-tools"><button class="icon-btn png-btn" aria-label="下載 ${k[1]} PNG">PNG</button></div><div class="kpi-icon">${k[0]}</div><div class="kpi-label">${k[1]}</div><div class="kpi-value">${k[2]}</div><div class="kpi-note">${k[3]}</div></article>`).join('');
+}
+function qualityScore(){const q=quality(),n=Math.max(1,canonicalRows.length),missing=q.missingTitle+q.missingAuthor+q.missingYear+q.missingClass+q.missingLocation+q.duplicateId;return Math.max(0,Math.round(100-missing/(n*6)*100))}
+function topEntry(obj){return Object.entries(obj).sort((a,b)=>b[1]-a[1])[0]||['—',0]}
+function renderInsight(){
+ const rows=filteredRows;if(!rows.length){$('insightText').textContent='目前篩選條件沒有資料，請調整篩選器。';return}
+ const topClass=topEntry(countBy(rows,r=>classDigit(r.classNo))),topLoc=topEntry(countBy(rows,r=>r.location)),zero=rows.filter(r=>r.loans===0).length,avgYear=median(rows.map(r=>r.pubYear));
+ $('insightText').textContent=`館藏以「${CLASS_NAMES[+topClass[0]]||'未分類'}」最多（${topClass[1]} 冊）；主要館藏地為「${topLoc[0]}」。零借閱占 ${(zero/rows.length*100).toFixed(1)}%，出版年中位數為 ${avgYear?Math.round(avgYear):'無資料'}。`;
+}
+function clearChart(id,msg='目前沒有可顯示的資料'){$(id).innerHTML=`<div class="empty">${msg}</div>`}
+function svg(tag,attrs={}){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));return e}
+function titleNode(text){const t=svg('title');t.textContent=text;return t}
+function donut(id,data,centerLabel,onClick){
+ const entries=Object.entries(data).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);if(!entries.length)return clearChart(id);const total=entries.reduce((s,x)=>s+x[1],0),root=svg('svg',{viewBox:'0 0 430 230',role:'img'}),g=svg('g',{transform:'translate(122 112)'}),r=67,c=2*Math.PI*r;let off=0;
+ root.appendChild(g);g.appendChild(svg('circle',{r,cx:0,cy:0,fill:'none',stroke:'#edf2fb','stroke-width':28}));entries.forEach(([name,val],i)=>{const seg=val/total*c,el=svg('circle',{r,cx:0,cy:0,fill:'none',stroke:COLORS[i%COLORS.length],'stroke-width':28,'stroke-dasharray':`${seg} ${c-seg}`,'stroke-dashoffset':-off,transform:'rotate(-90)','stroke-linecap':'butt',style:'cursor:pointer'});el.appendChild(titleNode(`${name}：${val}（${(val/total*100).toFixed(1)}%）`));if(onClick)el.addEventListener('click',()=>onClick(name));g.appendChild(el);off+=seg});
+ const tx=svg('text',{x:0,y:-2,'text-anchor':'middle','font-size':26,'font-weight':900,fill:'#27344f'});tx.textContent=centerLabel??total;g.appendChild(tx);const st=svg('text',{x:0,y:21,'text-anchor':'middle','font-size':11,fill:'#7b879d'});st.textContent='總計';g.appendChild(st);
+ entries.slice(0,7).forEach(([name,val],i)=>{const y=35+i*25;root.appendChild(svg('circle',{cx:245,cy:y,r:5,fill:COLORS[i%COLORS.length]}));const a=svg('text',{x:258,y:y+4,'font-size':12,fill:'#53617a'});a.textContent=`${name}`;root.appendChild(a);const b=svg('text',{x:408,y:y+4,'font-size':12,'font-weight':800,'text-anchor':'end',fill:'#27344f'});b.textContent=`${val} (${(val/total*100).toFixed(1)}%)`;root.appendChild(b)});$(id).innerHTML='';$(id).appendChild(root);
+}
+function hbar(id,data,opts={}){
+ let entries=Array.isArray(data)?data:Object.entries(data);entries=entries.filter(x=>Number(x[1])>0);if(opts.sort!==false)entries.sort((a,b)=>b[1]-a[1]);if(opts.limit)entries=entries.slice(0,opts.limit);if(!entries.length)return clearChart(id);const W=760,rowH=31,H=Math.max(190,entries.length*rowH+28),left=opts.left||155,right=54,max=Math.max(...entries.map(x=>x[1]))||1,root=svg('svg',{viewBox:`0 0 ${W} ${H}`,role:'img'});
+ entries.forEach(([name,val],i)=>{const y=16+i*rowH;const label=svg('text',{x:left-10,y:y+16,'text-anchor':'end','font-size':12,fill:'#56637c'});label.textContent=opts.label?opts.label(name):name;root.appendChild(label);root.appendChild(svg('rect',{x:left,y:y+3,width:W-left-right,height:18,rx:8,fill:'#edf2f8'}));const w=Math.max(2,(W-left-right)*val/max),bar=svg('rect',{x:left,y:y+3,width:w,height:18,rx:8,fill:COLORS[i%COLORS.length],style:opts.onClick?'cursor:pointer':''});bar.appendChild(titleNode(`${opts.label?opts.label(name):name}：${val}`));if(opts.onClick)bar.addEventListener('click',()=>opts.onClick(name));root.appendChild(bar);const t=svg('text',{x:Math.min(W-right+4,left+w+7),y:y+17,'font-size':12,'font-weight':800,fill:'#34425e'});t.textContent=opts.format?opts.format(val):val;root.appendChild(t)});$(id).innerHTML='';$(id).appendChild(root);
+}
+function lineChart(id,data,opts={}){
+ let entries=Object.entries(data).map(([x,y])=>[+x,y]).filter(x=>Number.isFinite(x[0])&&x[1]>0).sort((a,b)=>a[0]-b[0]);if(opts.last)entries=entries.slice(-opts.last);if(!entries.length)return clearChart(id);const W=700,H=260,L=52,R=22,T=18,B=45,max=Math.max(...entries.map(x=>x[1]))||1,minX=entries[0][0],maxX=entries.at(-1)[0],root=svg('svg',{viewBox:`0 0 ${W} ${H}`,role:'img'});
+ for(let i=0;i<=4;i++){const y=T+(H-T-B)*i/4;root.appendChild(svg('line',{x1:L,y1:y,x2:W-R,y2:y,stroke:'#e7edf7','stroke-width':1}));const tx=svg('text',{x:L-8,y:y+4,'text-anchor':'end','font-size':10,fill:'#8b96a9'});tx.textContent=Math.round(max*(4-i)/4);root.appendChild(tx)}
+ const pts=entries.map(([x,y])=>[L+(W-L-R)*(maxX===minX?0.5:(x-minX)/(maxX-minX)),T+(H-T-B)*(1-y/max)]);let path=`M ${pts.map(p=>p.join(' ')).join(' L ')}`;const area=`${path} L ${pts.at(-1)[0]} ${H-B} L ${pts[0][0]} ${H-B} Z`;root.appendChild(svg('path',{d:area,fill:'rgba(65,105,225,.12)'}));root.appendChild(svg('path',{d:path,fill:'none',stroke:'#4b67df','stroke-width':3,'stroke-linejoin':'round','stroke-linecap':'round'}));
+ pts.forEach((p,i)=>{const c=svg('circle',{cx:p[0],cy:p[1],r:4,fill:'#7c3aed'});c.appendChild(titleNode(`${entries[i][0]}：${entries[i][1]}`));root.appendChild(c)});const ticks=Math.min(7,entries.length);for(let i=0;i<ticks;i++){const idx=Math.round(i*(entries.length-1)/(ticks-1||1)),p=pts[idx],tx=svg('text',{x:p[0],y:H-18,'text-anchor':'middle','font-size':10,fill:'#7d899e'});tx.textContent=entries[idx][0];root.appendChild(tx)}$(id).innerHTML='';$(id).appendChild(root);
+}
+function stacked(id,rows){
+ const cats=CLASS_NAMES.map((n,i)=>[String(i),n]),states=['在架','借出','其他'],data=cats.map(([d,n])=>{const rs=rows.filter(r=>classDigit(r.classNo)===d);return [n,rs.filter(r=>!isOut(r.status)&&/在架|可借|available/i.test(r.status||'在架')).length,rs.filter(r=>isOut(r.status)).length,rs.filter(r=>isOut(r.status)||/在架|可借|available/i.test(r.status||'在架')?false:true).length]});if(!rows.length)return clearChart(id);const W=760,H=310,L=120,R=25,T=20,B=25,max=Math.max(...data.map(d=>d.slice(1).reduce((a,b)=>a+b,0)),1),root=svg('svg',{viewBox:`0 0 ${W} ${H}`});data.forEach((d,i)=>{const y=T+i*27,label=svg('text',{x:L-8,y:y+15,'text-anchor':'end','font-size':11,fill:'#59677f'});label.textContent=d[0];root.appendChild(label);let x=L;d.slice(1).forEach((v,j)=>{const w=(W-L-R)*v/max;if(w>0){const r=svg('rect',{x,y:y+2,width:w,height:18,fill:[COLORS[0],COLORS[1],COLORS[8]][j]});r.appendChild(titleNode(`${d[0]}｜${states[j]}：${v}`));root.appendChild(r)}x+=w})});states.forEach((s,i)=>{root.appendChild(svg('rect',{x:L+i*95,y:H-15,width:10,height:10,rx:2,fill:[COLORS[0],COLORS[1],COLORS[8]][i]}));const t=svg('text',{x:L+15+i*95,y:H-6,'font-size':10,fill:'#66738b'});t.textContent=s;root.appendChild(t)});$(id).innerHTML='';$(id).appendChild(root)
+}
+function renderCharts(){
+ const rows=filteredRows,status=countBy(rows,r=>r.status||'未填寫');donut('statusChart',status,rows.length,name=>{$('statusFilter').value=name;applyFilters()});
+ const classes={};CLASS_NAMES.forEach((_,i)=>classes[i]=0);rows.forEach(r=>{const d=classDigit(r.classNo);if(d!=='')classes[d]++});hbar('classChart',Object.entries(classes),{sort:false,label:k=>CLASS_NAMES[+k],onClick:k=>{$('classFilter').value=k;applyFilters()}});
+ lineChart('pubYearChart',countBy(rows,r=>r.pubYear),{last:25});lineChart('acqYearChart',countBy(rows,r=>r.acqYear),{last:15});
+ donut('sourceChart',countBy(rows,r=>r.source));hbar('languageChart',countBy(rows,r=>r.language),{limit:8,left:100});hbar('locationChart',countBy(rows,r=>r.location),{limit:8,left:135});
+ const heat={'0 次':0,'1–2 次':0,'3–5 次':0,'6–10 次':0,'11 次以上':0};rows.forEach(r=>{const n=r.loans;heat[n===0?'0 次':n<=2?'1–2 次':n<=5?'3–5 次':n<=10?'6–10 次':'11 次以上']++});hbar('loanChart',heat,{sort:false,left:100});
+ const now=new Date().getFullYear(),age={'0–5 年':0,'6–10 年':0,'11–20 年':0,'21–30 年':0,'31 年以上':0,'年份缺漏':0};rows.forEach(r=>{if(!r.pubYear)age['年份缺漏']++;else{const a=now-r.pubYear;age[a<=5?'0–5 年':a<=10?'6–10 年':a<=20?'11–20 年':a<=30?'21–30 年':'31 年以上']++}});hbar('ageChart',age,{sort:false,left:100});stacked('classStatusChart',rows);
+}
+function renderRank(id,entries,limit=8){const top=entries.sort((a,b)=>b[1]-a[1]).slice(0,limit),max=top[0]?.[1]||1;$(id).innerHTML=top.length?top.map(([name,val],i)=>`<div class="rank-row"><div class="rank-num">${i+1}</div><div class="rank-main"><div class="rank-name" title="${escapeHtml(name)}">${escapeHtml(name)}</div><div class="rank-bar"><span style="width:${val/max*100}%"></span></div></div><div class="rank-value">${val.toLocaleString()}</div></div>`).join(''):'<div class="empty">目前沒有資料</div>'}
+function renderRanks(){renderRank('authorRank',Object.entries(sumBy(filteredRows,r=>r.author)));renderRank('publisherRank',Object.entries(sumBy(filteredRows,r=>r.publisher)));renderRank('titleRank',filteredRows.map(r=>[r.title||'未填寫',r.loans]))}
+function renderQuality(){const q=quality(),items=[['缺題名',q.missingTitle],['缺作者',q.missingAuthor],['缺出版年',q.missingYear],['缺分類號',q.missingClass],['重複識別碼',q.duplicateId],['缺館藏地',q.missingLocation]];$('qualityGrid').innerHTML=items.map(([n,v])=>`<div class="quality-tile"><b style="color:${v?'var(--red)':'var(--green)'}">${v.toLocaleString()}</b><span>${n}</span></div>`).join('')}
+function renderSideQuality(){const q=quality(),items=[['資料完整度',qualityScore()+'%',qualityScore()>=90?'good':'warn'],['缺題名',q.missingTitle,q.missingTitle?'bad':'good'],['缺出版年',q.missingYear,q.missingYear?'warn':'good'],['重複識別碼',q.duplicateId,q.duplicateId?'bad':'good']];$('sideQuality').innerHTML=items.map(x=>`<div class="quality-item"><span>${x[0]}</span><b class="${x[2]}">${x[1]}</b></div>`).join('')}
+const TABLE_COLS=[['id','登錄號'],['title','題名'],['author','作者'],['publisher','出版者'],['classNo','分類號'],['pubYear','出版年'],['location','館藏地'],['status','現況'],['source','來源'],['loans','借次'],['language','語文別']];
+function renderTable(){
+ const sorted=[...filteredRows].sort((a,b)=>{let x=a[sortKey]??'',y=b[sortKey]??'';if(typeof x==='number'||typeof y==='number')return(number(x)-number(y))*sortDir;return String(x).localeCompare(String(y),'zh-Hant')*sortDir});const pages=Math.max(1,Math.ceil(sorted.length/pageSize));currentPage=Math.min(currentPage,pages);const slice=sorted.slice((currentPage-1)*pageSize,currentPage*pageSize);
+ $('tableHead').innerHTML='<tr>'+TABLE_COLS.map(([k,l])=>`<th data-sort="${k}">${l}${sortKey===k?(sortDir>0?' ▲':' ▼'):''}</th>`).join('')+'</tr>';$('tableBody').innerHTML=slice.map(r=>'<tr>'+TABLE_COLS.map(([k])=>{let v=r[k]??'';if(k==='status')return `<td><span class="badge ${isOut(v)?'out':'available'}">${escapeHtml(v||'未填寫')}</span></td>`;return `<td>${escapeHtml(v)}</td>`}).join('')+'</tr>').join('');
+ $('tableInfo').textContent=`第 ${currentPage}／${pages} 頁，每頁 ${pageSize} 筆，共 ${sorted.length.toLocaleString()} 筆`;$('prevPage').disabled=currentPage<=1;$('nextPage').disabled=currentPage>=pages;document.querySelectorAll('th[data-sort]').forEach(th=>th.onclick=()=>{const k=th.dataset.sort;if(sortKey===k)sortDir*=-1;else{sortKey=k;sortDir=1}renderTable()});
+}
+function csvCell(v){const s=String(v??'');return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s}
+function downloadBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
+function downloadCSV(rows=filteredRows,name='館藏資料'){const headers=FIELDS.map(x=>x[1]),lines=[headers.join(',')];rows.forEach(r=>lines.push([r.id,r.title,r.author,r.publisher,r.classNo,r.pubYear||'',r.location,r.status,r.source,r.loans,r.language,r.acqDate,r.uid].map(csvCell).join(',')));downloadBlob(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}),`${name}_${dateStamp()}.csv`);sound('download');toast('CSV 已下載')}
+function templateCSV(){const head='登錄號,題名,作者,出版者,分類號,出版年,館藏地,現況,來源,借閱次數,語文別,購置日期,UID\r\n';const sample='A000001,範例書名,王小明,範例出版社,857.7,2025,中文書庫,在架上,採購,3,中文,2025-08-01,UID-000001';downloadBlob(new Blob(['\ufeff'+head+sample],{type:'text/csv;charset=utf-8'}),'圖書館館藏匯入範本.csv')}
+function roundRect(ctx,x,y,w,h,r,fill,stroke){ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke()}}
+function canvasText(ctx,text,x,y,maxWidth,size=16,weight=400,color='#17233d',align='left'){ctx.save();ctx.font=`${weight} ${size}px Microsoft JhengHei, Noto Sans TC, sans-serif`;ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='alphabetic';let t=String(text??'');if(maxWidth&&ctx.measureText(t).width>maxWidth){while(t.length>1&&ctx.measureText(t+'…').width>maxWidth)t=t.slice(0,-1);t+='…'}ctx.fillText(t,x,y);ctx.restore()}
+function svgImage(el){return new Promise((resolve,reject)=>{const clone=el.cloneNode(true);clone.setAttribute('xmlns','http://www.w3.org/2000/svg');const xml=new XMLSerializer().serializeToString(clone),url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml),img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=url})}
+async function exportCard(card){
+ try{
+  sound('tap');toast('正在產生 PNG…');const rect=card.getBoundingClientRect(),isKpi=card.classList.contains('kpi'),hasTable=!!card.querySelector('table'),hasRank=!!card.querySelector('.rank-list'),hasQuality=!!card.querySelector('.data-quality-grid');
+  const cssW=Math.max(isKpi?560:780,Math.ceil(rect.width)),pad=28,headH=isKpi?0:76;let cssH;
+  if(isKpi)cssH=300;else if(hasTable)cssH=700;else if(hasRank)cssH=560;else if(hasQuality)cssH=430;else cssH=560;
+  const scale=2,canvas=document.createElement('canvas');canvas.width=cssW*scale;canvas.height=cssH*scale;const ctx=canvas.getContext('2d');ctx.scale(scale,scale);ctx.fillStyle='#eef5ff';ctx.fillRect(0,0,cssW,cssH);roundRect(ctx,8,8,cssW-16,cssH-16,22,'#ffffff','#d9e3f4');
+  if(isKpi){
+   const icon=card.querySelector('.kpi-icon')?.textContent||'📚',label=card.querySelector('.kpi-label')?.textContent||'',value=card.querySelector('.kpi-value')?.textContent||'',note=card.querySelector('.kpi-note')?.textContent||'';
+   roundRect(ctx,34,34,58,58,16,'#edf3ff');canvasText(ctx,icon,63,74,0,30,400,'#17233d','center');canvasText(ctx,label,34,128,cssW-68,22,800,'#5b6781');canvasText(ctx,value,34,205,cssW-68,62,900,'#17233d');canvasText(ctx,note,34,248,cssW-68,20,400,'#7d899f');
+  }else{
+   const title=card.querySelector('.card-title h3')?.textContent||card.dataset.exportName||'儀表板項目',sub=card.querySelector('.card-title p')?.textContent||'';canvasText(ctx,title,pad,48,cssW-pad*2,25,900);canvasText(ctx,sub,pad,72,cssW-pad*2,14,400,'#66738f');ctx.strokeStyle='#edf1f8';ctx.beginPath();ctx.moveTo(pad,88);ctx.lineTo(cssW-pad,88);ctx.stroke();
+   const chart=card.querySelector('.chart svg');
+   if(chart){const img=await svgImage(chart),vb=chart.viewBox.baseVal,ratio=(vb.width||760)/(vb.height||260),availW=cssW-pad*2,availH=cssH-headH-pad-28;let w=availW,h=w/ratio;if(h>availH){h=availH;w=h*ratio}ctx.drawImage(img,(cssW-w)/2,headH+36,w,h)}
+   else if(hasRank){const rows=[...card.querySelectorAll('.rank-row')].slice(0,10),max=rows.length?Math.max(...rows.map(r=>number(r.querySelector('.rank-value')?.textContent))):1;rows.forEach((r,i)=>{const y=118+i*41,name=r.querySelector('.rank-name')?.textContent||'',val=number(r.querySelector('.rank-value')?.textContent);roundRect(ctx,pad,y-18,30,30,9,'#eef3ff');canvasText(ctx,i+1,pad+15,y+3,0,13,900,'#4563b5','center');canvasText(ctx,name,pad+42,y,cssW-pad*2-115,15,800);canvasText(ctx,val.toLocaleString(),cssW-pad,y,70,14,900,'#43506a','right');roundRect(ctx,pad+42,y+10,cssW-pad*2-42,7,4,'#edf1f8');roundRect(ctx,pad+42,y+10,(cssW-pad*2-42)*(val/(max||1)),7,4,'#5b55e7')})}
+   else if(hasQuality){const tiles=[...card.querySelectorAll('.quality-tile')],cols=3,gap=12,tw=(cssW-pad*2-gap*(cols-1))/cols;tiles.forEach((t,i)=>{const col=i%cols,row=Math.floor(i/cols),x=pad+col*(tw+gap),y=116+row*116;roundRect(ctx,x,y,tw,98,14,'#f7f9fd','#e1e8f5');canvasText(ctx,t.querySelector('b')?.textContent||'0',x+15,y+42,tw-30,28,900,(t.querySelector('b')?.style.color||'#18a76b'));canvasText(ctx,t.querySelector('span')?.textContent||'',x+15,y+72,tw-30,14,500,'#66738f')})}
+   else if(hasTable){const headers=[...card.querySelectorAll('thead th')].map(x=>x.textContent.replace(/[▲▼]/g,'').trim()).slice(0,8),rows=[...card.querySelectorAll('tbody tr')].slice(0,12),x0=pad,y0=110,tableW=cssW-pad*2,colW=tableW/headers.length;ctx.fillStyle='#eef3ff';ctx.fillRect(x0,y0,tableW,38);headers.forEach((h,i)=>canvasText(ctx,h,x0+i*colW+7,y0+25,colW-14,12,800,'#43516d'));rows.forEach((tr,ri)=>{const y=y0+38+ri*39;if(ri%2)ctx.fillStyle='#f8faff',ctx.fillRect(x0,y,tableW,39);[...tr.children].slice(0,8).forEach((td,ci)=>canvasText(ctx,td.textContent.trim(),x0+ci*colW+7,y+25,colW-14,11,400,'#27344f'));ctx.strokeStyle='#e7edf7';ctx.beginPath();ctx.moveTo(x0,y+39);ctx.lineTo(x0+tableW,y+39);ctx.stroke()})}
+   else canvasText(ctx,'目前沒有可匯出的內容',cssW/2,cssH/2,0,20,600,'#8b96aa','center');
+  }
+  const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('PNG 轉換失敗')),'image/png'));downloadBlob(blob,`${card.dataset.exportName||'儀表板項目'}_${dateStamp()}.png`);sound('download');toast('PNG 已下載');
+ }catch(err){console.error(err);toast('PNG 產生失敗，請改用最新版 Chrome 或 Edge')}
+}
+let audioCtx=null;function sound(kind='tap'){if(!soundEnabled)return;try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();const now=audioCtx.currentTime,osc=audioCtx.createOscillator(),gain=audioCtx.createGain();const map={tap:[520,.045],success:[720,.10],download:[880,.11],error:[180,.16]};const [f,d]=map[kind]||map.tap;osc.frequency.setValueAtTime(f,now);if(kind==='success')osc.frequency.exponentialRampToValueAtTime(980,now+d);gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.08,now+.01);gain.gain.exponentialRampToValueAtTime(.0001,now+d);osc.connect(gain).connect(audioCtx.destination);osc.start(now);osc.stop(now+d+.02)}catch(e){}}
+let toastTimer;function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2200)}
+async function readFile(file){
+ const ext=file.name.split('.').pop().toLowerCase();$('loadStatus').className='status warn';$('loadStatus').textContent='正在解析資料…';try{if(ext==='csv'){const text=decodeCSV(await file.arrayBuffer()),matrix=parseCSV(text);const obj=rowsToObjects(matrix);workbooks=[{name:'CSV',headers:obj.headers,rows:obj.rows}];setupSheets(file.name)}else if(ext==='xlsx'){workbooks=await parseXLSX(await file.arrayBuffer());if(!workbooks.length)throw new Error('找不到可用的工作表資料');setupSheets(file.name)}else throw new Error('不支援此檔案格式')}catch(err){console.error(err);$('loadStatus').className='status error';$('loadStatus').textContent=`讀取失敗：${err.message}`;sound('error');toast('檔案讀取失敗')}
+}
+function setupSheets(fileName){const sel=$('sheetSelect');sel.innerHTML=workbooks.map((s,i)=>`<option value="${i}">${escapeHtml(s.name)}（${s.rows.length.toLocaleString()} 筆）</option>`).join('');let best=0;workbooks.forEach((s,i)=>{if(s.rows.length>workbooks[best].rows.length)best=i});sel.value=best;$('sheetField').style.display=workbooks.length>1?'block':'none';const s=workbooks[best];loadObjects(s.rows,s.headers,fileName,s.name)}
+function decodeCSV(buf){const u8=new Uint8Array(buf),utf=new TextDecoder('utf-8').decode(u8),big=new TextDecoder('big5').decode(u8),score=s=>(s.match(/�/g)||[]).length*20+(s.match(/[\x00-\x08]/g)||[]).length;return score(utf)<=score(big)?utf:big}
+function parseCSV(text){
+ const sample=text.slice(0,4000),counts=[',','\t',';'].map(d=>[d,(sample.match(new RegExp(d==='\t'?'\\t':`\\${d}`,'g'))||[]).length]),delim=counts.sort((a,b)=>b[1]-a[1])[0][0];const rows=[];let row=[],cell='',q=false;
+ for(let i=0;i<text.length;i++){const ch=text[i];if(q){if(ch==='"'&&text[i+1]==='"'){cell+='"';i++}else if(ch==='"')q=false;else cell+=ch}else{if(ch==='"')q=true;else if(ch===delim){row.push(cell);cell=''}else if(ch==='\n'){row.push(cell.replace(/\r$/,''));rows.push(row);row=[];cell=''}else cell+=ch}}if(cell||row.length){row.push(cell);rows.push(row)}return rows;
+}
+async function inflateRaw(bytes){if(!('DecompressionStream' in window))throw new Error('瀏覽器不支援 Excel 解壓縮，請使用最新版 Chrome 或 Edge');const ds=new DecompressionStream('deflate-raw');return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(ds)).arrayBuffer())}
+async function unzip(buffer){
+ const v=new DataView(buffer),u8=new Uint8Array(buffer);let e=-1;for(let i=buffer.byteLength-22;i>=Math.max(0,buffer.byteLength-65558);i--){if(v.getUint32(i,true)===0x06054b50){e=i;break}}if(e<0)throw new Error('不是有效的 .xlsx 檔');let p=v.getUint32(e+16,true),n=v.getUint16(e+10,true),files={};
+ for(let k=0;k<n;k++){if(v.getUint32(p,true)!==0x02014b50)break;const method=v.getUint16(p+10,true),cs=v.getUint32(p+20,true),ns=v.getUint16(p+28,true),es=v.getUint16(p+30,true),cms=v.getUint16(p+32,true),lo=v.getUint32(p+42,true),name=new TextDecoder().decode(u8.slice(p+46,p+46+ns));const lns=v.getUint16(lo+26,true),les=v.getUint16(lo+28,true),start=lo+30+lns+les,chunk=u8.slice(start,start+cs);files[name]=async()=>method===0?chunk:method===8?await inflateRaw(chunk):(()=>{throw new Error('Excel 含不支援的壓縮格式')})();p+=46+ns+es+cms}
+ return files;
+}
+async function parseXLSX(buffer){
+ const files=await unzip(buffer),get=async path=>files[path]?new TextDecoder('utf-8').decode(await files[path]()):'',parser=new DOMParser();const shared=[];const ss=await get('xl/sharedStrings.xml');if(ss){const doc=parser.parseFromString(ss,'application/xml');[...doc.getElementsByTagNameNS('*','si')].forEach(si=>shared.push([...si.getElementsByTagNameNS('*','t')].map(t=>t.textContent).join('')))}
+ const dateStyles=new Set(),sx=await get('xl/styles.xml');if(sx){const d=parser.parseFromString(sx,'application/xml'),custom={};[...d.getElementsByTagNameNS('*','numFmt')].forEach(n=>custom[n.getAttribute('numFmtId')]=n.getAttribute('formatCode')||'');const built=new Set([14,15,16,17,18,19,20,21,22,27,30,36,45,46,47,50,57]);const xfs=[...d.getElementsByTagNameNS('*','cellXfs')][0];if(xfs)[...xfs.getElementsByTagNameNS('*','xf')].forEach((x,i)=>{const id=+x.getAttribute('numFmtId'),fmt=(custom[id]||'').replace(/"[^"]*"|\[[^\]]*\]/g,'');if(built.has(id)||/[yd]/i.test(fmt)&&/[mhs]/i.test(fmt))dateStyles.add(i)})}
+ const wb=parser.parseFromString(await get('xl/workbook.xml'),'application/xml'),rels=parser.parseFromString(await get('xl/_rels/workbook.xml.rels'),'application/xml'),relMap={};[...rels.getElementsByTagNameNS('*','Relationship')].forEach(r=>relMap[r.getAttribute('Id')]=r.getAttribute('Target'));const sheets=[];
+ for(const sh of [...wb.getElementsByTagNameNS('*','sheet')]){const name=sh.getAttribute('name')||'工作表',rid=sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')||sh.getAttribute('r:id'),target=relMap[rid];if(!target)continue;const path=target.startsWith('/')?target.slice(1):target.startsWith('xl/')?target:'xl/'+target.replace(/^\.\//,'');const xml=await get(path);if(!xml)continue;const doc=parser.parseFromString(xml,'application/xml'),matrix=[];for(const c of [...doc.getElementsByTagNameNS('*','c')]){const ref=c.getAttribute('r')||'',m=ref.match(/([A-Z]+)(\d+)/i);if(!m)continue;let col=0;for(const ch of m[1].toUpperCase())col=col*26+ch.charCodeAt(0)-64;col--;const row=+m[2]-1,t=c.getAttribute('t'),style=+c.getAttribute('s'),vn=c.getElementsByTagNameNS('*','v')[0],raw=vn?vn.textContent:'';let val='';if(t==='s')val=shared[+raw]??'';else if(t==='inlineStr')val=[...c.getElementsByTagNameNS('*','t')].map(x=>x.textContent).join('');else if(t==='b')val=raw==='1'?'TRUE':'FALSE';else if(t==='str')val=raw;else if(raw!==''&&!isNaN(raw)){const num=+raw;if(dateStyles.has(style)){const dt=new Date(Date.UTC(1899,11,30)+num*86400000);val=`${dt.getUTCFullYear()}-${String(dt.getUTCMonth()+1).padStart(2,'0')}-${String(dt.getUTCDate()).padStart(2,'0')}`}else val=num}else val=raw;(matrix[row]||(matrix[row]=[]))[col]=val}const obj=rowsToObjects(matrix);if(obj.rows.length)sheets.push({name,headers:obj.headers,rows:obj.rows})}
+ return sheets;
+}
+function wire(){
+ $('fileInput').addEventListener('change',e=>e.target.files[0]&&readFile(e.target.files[0]));const dz=$('dropzone');['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('drag')}));['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('drag')}));dz.addEventListener('drop',e=>e.dataTransfer.files[0]&&readFile(e.dataTransfer.files[0]));dz.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')$('fileInput').click()});
+ $('sheetSelect').onchange=e=>{const s=workbooks[+e.target.value];loadObjects(s.rows,s.headers,currentFileName,s.name)};$('sampleBtn').onclick=loadSample;$('templateBtn').onclick=templateCSV;$('applyBtn').onclick=()=>applyFilters();$('resetBtn').onclick=resetFilters;$('remapBtn').onclick=()=>{document.querySelectorAll('[data-map]').forEach(s=>mapping[s.dataset.map]=s.value);canonicalize();toast('欄位配對已更新');sound('success')};$('downloadCsvBtn').onclick=()=>downloadCSV();$('printBtn').onclick=()=>{sound('tap');setTimeout(()=>window.print(),100)};
+ $('soundBtn').onclick=()=>{soundEnabled=!soundEnabled;$('soundBtn').textContent=soundEnabled?'🔊 音效：開':'🔇 音效：關';if(soundEnabled)sound('success')};$('copyInsightBtn').onclick=async()=>{await navigator.clipboard.writeText($('insightText').textContent);toast('摘要已複製');sound('success')};
+ $('helpBtn').onclick=()=>{$('helpModal').classList.add('open');$('helpModal').setAttribute('aria-hidden','false');sound('tap')};$('closeHelp').onclick=()=>{$('helpModal').classList.remove('open');$('helpModal').setAttribute('aria-hidden','true')};$('helpModal').addEventListener('click',e=>{if(e.target===$('helpModal'))$('closeHelp').click()});
+ $('prevPage').onclick=()=>{if(currentPage>1){currentPage--;renderTable()}};$('nextPage').onclick=()=>{currentPage++;renderTable()};document.addEventListener('click',e=>{const b=e.target.closest('.png-btn');if(b)exportCard(b.closest('.exportable'))});
+ ['keyword','yearFrom','yearTo'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')applyFilters()}));
+}
+wire();loadSample();
+</script>
+</body>
+</html>
